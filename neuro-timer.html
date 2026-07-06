@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Neuro Timer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root{
+    --bg: #0a0f0d;
+    --panel: #101613;
+    --panel-border: #1e2b26;
+    --mint: #4ade9c;
+    --mint-dim: #2d6b52;
+    --mint-glow: rgba(74,222,156,0.18);
+    --text: #e7f3ee;
+    --text-dim: #7d9089;
+    --text-faint: #4a5c54;
+    --amber: #e8b04b;
+    --red: #e0607a;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(74,222,156,0.06), transparent 45%),
+      radial-gradient(circle at 85% 100%, rgba(74,222,156,0.04), transparent 45%);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 32px 20px;
+  }
+
+  .wrap{ width:100%; max-width: 480px; }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--mint);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin-bottom: 6px;
+  }
+  .eyebrow .dot{
+    width:6px; height:6px; border-radius:50%;
+    background: var(--mint);
+    box-shadow: 0 0 8px 2px var(--mint-glow);
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  h1{
+    font-size: 22px;
+    font-weight: 800;
+    text-align:center;
+    margin: 0 0 28px;
+    letter-spacing: -0.02em;
+    color: var(--text-dim);
+  }
+
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 36px 28px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--mint), transparent);
+  }
+
+  /* ring */
+  .ring-wrap{
+    position: relative;
+    width: 300px;
+    height: 300px;
+    margin: 0 auto 28px;
+  }
+  .ring-wrap::before{
+    content:"";
+    position:absolute;
+    inset: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--mint-glow), transparent 70%);
+    opacity: 0;
+    transition: opacity .6s ease;
+    pointer-events: none;
+  }
+  .ring-wrap.pulse::before{
+    opacity: 0.55;
+    animation: ambient-pulse 2.6s ease-in-out infinite;
+  }
+  @keyframes ambient-pulse{
+    0%, 100%{ opacity: 0.25; transform: scale(0.97); }
+    50%{ opacity: 0.6; transform: scale(1.03); }
+  }
+
+  .ring-wrap svg{ transform: rotate(-90deg); width:100%; height:100%; overflow: visible; }
+
+  .tick{ stroke: var(--panel-border); stroke-linecap: round; }
+  .tick.major{ stroke: var(--text-faint); }
+
+  .ring-bg{ fill:none; stroke: var(--panel-border); stroke-width: 10; }
+  .ring-fg{
+    fill:none; stroke: url(#gradMint); stroke-width: 10; stroke-linecap: round;
+    transition: stroke-dashoffset 0.3s linear, stroke 0.4s ease;
+    filter: drop-shadow(0 0 7px var(--mint-glow));
+  }
+  .ring-fg.warning{ stroke: url(#gradAmber); filter: drop-shadow(0 0 7px rgba(232,176,75,0.35)); }
+  .ring-fg.danger{ stroke: url(#gradRed); filter: drop-shadow(0 0 7px rgba(224,96,122,0.4)); }
+
+  .ring-cap{
+    fill: var(--mint);
+    filter: drop-shadow(0 0 6px var(--mint));
+    transition: fill 0.4s ease, cx 0.3s linear, cy 0.3s linear;
+  }
+  .ring-cap.warning{ fill: var(--amber); filter: drop-shadow(0 0 6px var(--amber)); }
+  .ring-cap.danger{ fill: var(--red); filter: drop-shadow(0 0 6px var(--red)); }
+  .ring-cap.hide{ opacity: 0; }
+
+  .ring-center{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap: 6px;
+  }
+  .time-display{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .time-display.danger{ color: var(--red); }
+  .time-display.warning{ color: var(--amber); }
+
+  .state-label{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .state-label.running{ color: var(--mint); }
+  .state-label.paused{ color: var(--amber); }
+  .state-label.done{ color: var(--red); }
+
+
+  /* controls */
+  .controls{
+    display:flex;
+    gap: 10px;
+    justify-content:center;
+    margin-bottom: 26px;
+  }
+  .btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 12px 22px;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+    background: rgba(255,255,255,0.02);
+    color: var(--text);
+    cursor: pointer;
+    transition: all .15s ease;
+    display:flex; align-items:center; gap:8px;
+  }
+  .btn:hover{ border-color: var(--mint-dim); }
+  .btn.primary{
+    background: var(--mint);
+    color: #06251a;
+    border-color: var(--mint);
+  }
+  .btn.primary:hover{ background: #5ee8ad; }
+  .btn.danger-outline:hover{ border-color: #7a3c4a; color: var(--red); }
+  .btn.float-btn:hover{ border-color: var(--mint-dim); color: var(--mint); }
+
+  .btn svg{ width:14px; height:14px; }
+
+  /* presets */
+  .presets-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color: var(--text-faint);
+    text-align:center;
+    margin-bottom: 10px;
+  }
+  .presets{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content:center;
+  }
+  .preset{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--panel-border);
+    background: rgba(255,255,255,0.02);
+    color: var(--text-dim);
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .preset:hover{ border-color: var(--mint-dim); color: var(--text); }
+  .preset.active{
+    color: var(--mint);
+    border-color: var(--mint-dim);
+    background: rgba(74,222,156,0.08);
+  }
+
+  /* custom duration input */
+  .custom-row{
+    display:flex;
+    gap: 8px;
+    justify-content:center;
+    margin-top: 14px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--panel-border);
+  }
+  .custom-input-wrap{
+    position: relative;
+    display:flex;
+    align-items:center;
+  }
+  .custom-input{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+    width: 128px;
+    padding: 9px 46px 9px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--panel-border);
+    background: rgba(255,255,255,0.02);
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s ease;
+    -moz-appearance: textfield;
+  }
+  .custom-input::-webkit-outer-spin-button,
+  .custom-input::-webkit-inner-spin-button{
+    -webkit-appearance: none; margin: 0;
+  }
+  .custom-input::placeholder{ color: var(--text-faint); }
+  .custom-input:focus{ border-color: var(--mint-dim); }
+  .custom-unit{
+    position: absolute;
+    right: 14px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    pointer-events: none;
+  }
+  .custom-set-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 20px;
+    border: 1px solid var(--mint-dim);
+    background: rgba(74,222,156,0.08);
+    color: var(--mint);
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .custom-set-btn:hover{ background: var(--mint); color: #06251a; }
+  .custom-error{
+    text-align: center;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--red);
+    margin-top: 8px;
+    min-height: 14px;
+  }
+
+  footer{
+    margin-top: 22px;
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow"><span class="dot"></span> NEURO SDLC</div>
+  <h1>Focus Timer</h1>
+
+  <div class="card" id="timerCard">
+    <div class="ring-wrap" id="ringWrap">
+      <svg viewBox="0 0 300 300">
+        <defs>
+          <linearGradient id="gradMint" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2d6b52"/>
+            <stop offset="100%" stop-color="#4ade9c"/>
+          </linearGradient>
+          <linearGradient id="gradAmber" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6b5322"/>
+            <stop offset="100%" stop-color="#e8b04b"/>
+          </linearGradient>
+          <linearGradient id="gradRed" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6b2b39"/>
+            <stop offset="100%" stop-color="#e0607a"/>
+          </linearGradient>
+        </defs>
+        <circle class="ring-bg" cx="150" cy="150" r="130"></circle>
+        <g id="tickGroup"></g>
+        <circle class="ring-fg" id="ringFg" cx="150" cy="150" r="130"></circle>
+        <circle class="ring-cap" id="ringCap" r="8" cx="150" cy="20"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="time-display" id="timeDisplay">120:00</div>
+        <div class="state-label" id="stateLabel">ready</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn primary" id="startPauseBtn">
+        <svg viewBox="0 0 24 24" fill="currentColor" id="playIcon"><path d="M8 5v14l11-7z"/></svg>
+        <span id="startPauseText">Start</span>
+      </button>
+      <button class="btn danger-outline" id="resetBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        Reset
+      </button>
+      <button class="btn float-btn" id="floatBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="13" y="13" width="6" height="6" rx="1"/></svg>
+        <span id="floatBtnText">Float</span>
+      </button>
+    </div>
+
+    <div class="presets-label">Set Duration</div>
+    <div class="presets" id="presets"></div>
+
+    <div class="custom-row">
+      <div class="custom-input-wrap">
+        <input type="number" class="custom-input" id="customInput" placeholder="Custom" min="1" max="999" inputmode="numeric">
+        <span class="custom-unit">min</span>
+      </div>
+      <button class="custom-set-btn" id="customSetBtn">Set</button>
+    </div>
+    <div class="custom-error" id="customError"></div>
+  </div>
+
+  <footer id="status">syncing…</footer>
+</div>
+
+<script>
+const STORAGE_KEY = 'neuro-timer-state';
+const hasClaudeStorage = (typeof window.storage !== 'undefined') && window.storage && typeof window.storage.get === 'function';
+
+async function storageGet(key){
+  if(hasClaudeStorage){
+    try{ return await window.storage.get(key, false); }
+    catch(e){ return null; }
+  }
+  try{
+    const raw = localStorage.getItem(key);
+    return raw ? { value: raw } : null;
+  }catch(e){ return null; }
+}
+
+async function storageSet(key, value){
+  if(hasClaudeStorage){
+    try{ return await window.storage.set(key, value, false); }
+    catch(e){ return null; }
+  }
+  try{
+    localStorage.setItem(key, value);
+    return { value };
+  }catch(e){ return null; }
+}
+const PRESETS = [30, 60, 90, 120, 150, 180]; // minutes
+const DEFAULT_MINUTES = 120;
+const CIRC = 2 * Math.PI * 130;
+
+let state = {
+  durationSec: DEFAULT_MINUTES * 60,
+  remainingSec: DEFAULT_MINUTES * 60,
+  running: false,
+  endAt: null // epoch ms when running
+};
+
+const timeDisplay = document.getElementById('timeDisplay');
+const stateLabel = document.getElementById('stateLabel');
+const ringFg = document.getElementById('ringFg');
+const ringWrap = document.getElementById('ringWrap');
+const ringCap = document.getElementById('ringCap');
+const tickGroup = document.getElementById('tickGroup');
+
+const startPauseBtn = document.getElementById('startPauseBtn');
+const startPauseText = document.getElementById('startPauseText');
+const playIcon = document.getElementById('playIcon');
+const statusEl = document.getElementById('status');
+const presetsWrap = document.getElementById('presets');
+
+ringFg.style.strokeDasharray = CIRC;
+
+function buildTicks(){
+  const cx = 150, cy = 150;
+  const outerR = 143;
+  const total = 60;
+  let html = '';
+  for(let i = 0; i < total; i++){
+    const isMajor = i % 5 === 0;
+    const innerR = isMajor ? 128 : 133;
+    const angle = (i / total) * 2 * Math.PI;
+    const x1 = cx + innerR * Math.cos(angle);
+    const y1 = cy + innerR * Math.sin(angle);
+    const x2 = cx + outerR * Math.cos(angle);
+    const y2 = cy + outerR * Math.sin(angle);
+    html += `<line class="tick${isMajor ? ' major' : ''}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke-width="${isMajor ? 2 : 1}"/>`;
+  }
+  tickGroup.innerHTML = html;
+}
+buildTicks();
+
+function buildPresets(){
+  presetsWrap.innerHTML = '';
+  PRESETS.forEach(min => {
+    const btn = document.createElement('button');
+    btn.className = 'preset';
+    btn.textContent = min + ' min';
+    btn.dataset.min = min;
+    btn.addEventListener('click', () => setDuration(min));
+    presetsWrap.appendChild(btn);
+  });
+  highlightPreset();
+}
+
+function highlightPreset(){
+  const mins = Math.round(state.durationSec / 60);
+  [...presetsWrap.children].forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.min) === mins);
+  });
+}
+
+function formatTime(sec){
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+
+function setDuration(min){
+  state.durationSec = min * 60;
+  state.remainingSec = min * 60;
+  state.running = false;
+  state.endAt = null;
+  render();
+  persist();
+}
+
+const customInput = document.getElementById('customInput');
+const customSetBtn = document.getElementById('customSetBtn');
+const customError = document.getElementById('customError');
+
+function applyCustomDuration(){
+  const raw = customInput.value.trim();
+  const min = parseInt(raw, 10);
+  if(!raw || isNaN(min) || min < 1 || min > 999){
+    customError.textContent = 'Enter a whole number between 1 and 999';
+    return;
+  }
+  customError.textContent = '';
+  setDuration(min);
+  customInput.value = '';
+  customInput.blur();
+}
+
+customSetBtn.addEventListener('click', applyCustomDuration);
+customInput.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') applyCustomDuration();
+});
+customInput.addEventListener('input', () => { customError.textContent = ''; });
+
+function computeRemaining(){
+  if(state.running && state.endAt){
+    const rem = (state.endAt - Date.now()) / 1000;
+    return Math.max(0, rem);
+  }
+  return state.remainingSec;
+}
+
+function render(){
+  const rem = computeRemaining();
+  timeDisplay.textContent = formatTime(rem);
+
+  const pct = state.durationSec > 0 ? rem / state.durationSec : 0;
+  const offset = CIRC * (1 - pct);
+  ringFg.style.strokeDashoffset = offset;
+
+  // move the glowing cap to the current tip of the arc
+  const angle = pct * 2 * Math.PI;
+  const capR = 130;
+  ringCap.setAttribute('cx', (150 + capR * Math.cos(angle)).toFixed(2));
+  ringCap.setAttribute('cy', (150 + capR * Math.sin(angle)).toFixed(2));
+  ringCap.classList.toggle('hide', pct <= 0.002 || rem <= 0);
+
+  ringFg.classList.remove('warning','danger');
+  ringCap.classList.remove('warning','danger');
+  timeDisplay.classList.remove('warning','danger');
+  if(rem <= 0){
+    ringFg.classList.add('danger');
+    ringCap.classList.add('danger');
+    timeDisplay.classList.add('danger');
+  } else if(pct <= 0.1){
+    ringFg.classList.add('danger');
+    ringCap.classList.add('danger');
+    timeDisplay.classList.add('danger');
+  } else if(pct <= 0.25){
+    ringFg.classList.add('warning');
+    ringCap.classList.add('warning');
+    timeDisplay.classList.add('warning');
+  }
+
+  ringWrap.classList.toggle('pulse', state.running && rem > 0);
+
+  stateLabel.classList.remove('running','paused','done');
+  if(rem <= 0){
+    stateLabel.textContent = 'time\'s up';
+    stateLabel.classList.add('done');
+    startPauseText.textContent = 'Start';
+    playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+    state.running = false;
+  } else if(state.running){
+    stateLabel.textContent = 'running';
+    stateLabel.classList.add('running');
+    startPauseText.textContent = 'Pause';
+    playIcon.innerHTML = '<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>';
+  } else if(rem < state.durationSec){
+    stateLabel.textContent = 'paused';
+    stateLabel.classList.add('paused');
+    startPauseText.textContent = 'Resume';
+    playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+  } else {
+    stateLabel.textContent = 'ready';
+    startPauseText.textContent = 'Start';
+    playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+  }
+
+  highlightPreset();
+}
+
+function toggleStartPause(){
+  const rem = computeRemaining();
+  if(rem <= 0){
+    // restart at full duration
+    state.remainingSec = state.durationSec;
+    state.running = true;
+    state.endAt = Date.now() + state.durationSec * 1000;
+  } else if(state.running){
+    // pause
+    state.remainingSec = rem;
+    state.running = false;
+    state.endAt = null;
+  } else {
+    // start / resume
+    state.running = true;
+    state.endAt = Date.now() + rem * 1000;
+  }
+  render();
+  persist();
+}
+
+function resetTimer(){
+  state.remainingSec = state.durationSec;
+  state.running = false;
+  state.endAt = null;
+  render();
+  persist();
+}
+
+startPauseBtn.addEventListener('click', toggleStartPause);
+document.getElementById('resetBtn').addEventListener('click', resetTimer);
+
+let tickInterval = null;
+function startTicker(){
+  if(tickInterval) clearInterval(tickInterval);
+  tickInterval = setInterval(() => {
+    render();
+  }, 250);
+}
+
+/* ---------- Picture-in-Picture floating widget ---------- */
+const floatBtn = document.getElementById('floatBtn');
+const floatBtnText = document.getElementById('floatBtnText');
+const timerCard = document.getElementById('timerCard');
+const cardHomeParent = timerCard.parentElement;
+const cardHomeNext = document.querySelector('footer');
+let pipWin = null;
+
+async function toggleFloat(){
+  if(pipWin){
+    pipWin.close();
+    return;
+  }
+  if(!('documentPictureInPicture' in window)){
+    statusEl.textContent = 'floating widget not supported here';
+    alert('Floating mode needs Chrome or Edge, and this preview may sandbox it.\n\nDownload the file and open it directly in your browser to use the floating widget reliably.');
+    return;
+  }
+  try{
+    pipWin = await documentPictureInPicture.requestWindow({ width: 320, height: 400 });
+  }catch(e){
+    statusEl.textContent = 'floating widget blocked';
+    alert('Could not open the floating widget in this preview (it is sandboxed).\n\nDownload the file and open it directly in your browser — the floating widget works there.');
+    pipWin = null;
+    return;
+  }
+
+  // copy the page's CSS into the pip document
+  const styleText = document.querySelector('style').textContent;
+  const styleTag = pipWin.document.createElement('style');
+  styleTag.textContent = styleText + `
+    body{ margin:0; background:var(--bg); display:flex; align-items:center; justify-content:center; min-height:100vh; padding:14px; }
+    .card{ width:100%; }
+  `;
+  pipWin.document.head.appendChild(styleTag);
+  pipWin.document.title = 'Neuro Timer';
+
+  // move the live card node into the pip window (keeps all bound listeners + refs working)
+  pipWin.document.body.appendChild(timerCard);
+
+  floatBtnText.textContent = 'Floating…';
+  floatBtn.disabled = true;
+
+  pipWin.addEventListener('pagehide', () => {
+    cardHomeParent.insertBefore(timerCard, cardHomeNext);
+    floatBtnText.textContent = 'Float';
+    floatBtn.disabled = false;
+    pipWin = null;
+  }, { once: true });
+}
+
+floatBtn.addEventListener('click', toggleFloat);
+
+async function persist(){
+  try{
+    statusEl.textContent = 'saving…';
+    const res = await storageSet(STORAGE_KEY, JSON.stringify(state));
+    statusEl.textContent = res ? 'saved ✓' : 'save failed';
+  }catch(e){
+    statusEl.textContent = 'save error';
+    console.error(e);
+  }
+}
+
+async function load(){
+  try{
+    const res = await storageGet(STORAGE_KEY);
+    if(res && res.value){
+      const saved = JSON.parse(res.value);
+      state = Object.assign(state, saved);
+    }
+    statusEl.textContent = 'synced';
+  }catch(e){
+    statusEl.textContent = 'no saved timer yet';
+  }
+  buildPresets();
+  render();
+  startTicker();
+}
+
+load();
+</script>
+</body>
+</html>
