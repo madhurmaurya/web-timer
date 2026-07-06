@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Neuro Timer</title>
+<title>Web Timer</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -301,7 +301,6 @@
 <body>
 <div class="wrap">
 
-  <div class="eyebrow"><span class="dot"></span> NEURO SDLC</div>
   <h1>Focus Timer</h1>
 
   <div class="card" id="timerCard">
@@ -364,7 +363,7 @@
 </div>
 
 <script>
-const STORAGE_KEY = 'neuro-timer-state';
+const STORAGE_KEY = 'web-timer-state';
 const hasClaudeStorage = (typeof window.storage !== 'undefined') && window.storage && typeof window.storage.get === 'function';
 
 async function storageGet(key){
@@ -635,7 +634,7 @@ async function toggleFloat(){
     .card{ width:100%; }
   `;
   pipWin.document.head.appendChild(styleTag);
-  pipWin.document.title = 'Neuro Timer';
+  pipWin.document.title = 'Web Timer';
 
   // move the live card node into the pip window (keeps all bound listeners + refs working)
   pipWin.document.body.appendChild(timerCard);
