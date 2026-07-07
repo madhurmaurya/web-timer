@@ -2,7 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Web Timer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Focus Timer</title>
+
+<!-- PWA / installable app -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4ade9c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Focus Timer">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
 <style>
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -20,7 +33,9 @@
     --red: #e0607a;
   }
 
-  *{ box-sizing: border-box; }
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html{ height: 100%; }
 
   body{
     margin:0;
@@ -31,10 +46,12 @@
     color: var(--text);
     font-family: 'Inter', sans-serif;
     min-height: 100vh;
+    min-height: 100dvh;
     display:flex;
     align-items:center;
     justify-content:center;
-    padding: 32px 20px;
+    padding: 24px 16px env(safe-area-inset-bottom, 16px);
+    padding-top: max(24px, env(safe-area-inset-top, 24px));
   }
 
   .wrap{ width:100%; max-width: 480px; }
@@ -60,10 +77,10 @@
   @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
 
   h1{
-    font-size: 22px;
+    font-size: clamp(18px, 5vw, 22px);
     font-weight: 800;
     text-align:center;
-    margin: 0 0 28px;
+    margin: 0 0 20px;
     letter-spacing: -0.02em;
     color: var(--text-dim);
   }
@@ -72,7 +89,7 @@
     background: var(--panel);
     border: 1px solid var(--panel-border);
     border-radius: 20px;
-    padding: 36px 28px 28px;
+    padding: 28px 20px 22px;
     position: relative;
     overflow: hidden;
   }
@@ -85,9 +102,9 @@
   /* ring */
   .ring-wrap{
     position: relative;
-    width: 300px;
-    height: 300px;
-    margin: 0 auto 28px;
+    width: min(280px, calc(100vw - 80px));
+    height: min(280px, calc(100vw - 80px));
+    margin: 0 auto 22px;
   }
   .ring-wrap::before{
     content:"";
@@ -138,7 +155,7 @@
   }
   .time-display{
     font-family: 'JetBrains Mono', monospace;
-    font-size: 46px;
+    font-size: clamp(32px, 10vw, 46px);
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--text);
@@ -158,20 +175,20 @@
   .state-label.paused{ color: var(--amber); }
   .state-label.done{ color: var(--red); }
 
-
   /* controls */
   .controls{
     display:flex;
-    gap: 10px;
+    gap: 8px;
     justify-content:center;
-    margin-bottom: 26px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
   }
   .btn{
     font-family:'JetBrains Mono', monospace;
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.03em;
-    padding: 12px 22px;
+    padding: 13px 20px;
     border-radius: 10px;
     border: 1px solid var(--panel-border);
     background: rgba(255,255,255,0.02);
@@ -179,8 +196,13 @@
     cursor: pointer;
     transition: all .15s ease;
     display:flex; align-items:center; gap:8px;
+    min-height: 48px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .btn:hover{ border-color: var(--mint-dim); }
+  .btn:active{ transform: scale(0.96); }
   .btn.primary{
     background: var(--mint);
     color: #06251a;
@@ -190,7 +212,7 @@
   .btn.danger-outline:hover{ border-color: #7a3c4a; color: var(--red); }
   .btn.float-btn:hover{ border-color: var(--mint-dim); color: var(--mint); }
 
-  .btn svg{ width:14px; height:14px; }
+  .btn svg{ width:14px; height:14px; flex-shrink: 0; }
 
   /* presets */
   .presets-label{
@@ -211,15 +233,21 @@
   .preset{
     font-family:'JetBrains Mono', monospace;
     font-size: 12.5px;
-    padding: 8px 14px;
+    padding: 10px 14px;
     border-radius: 20px;
     border: 1px solid var(--panel-border);
     background: rgba(255,255,255,0.02);
     color: var(--text-dim);
     cursor:pointer;
     transition: all .15s ease;
+    min-height: 44px;
+    display:flex; align-items:center;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .preset:hover{ border-color: var(--mint-dim); color: var(--text); }
+  .preset:active{ transform: scale(0.95); }
   .preset.active{
     color: var(--mint);
     border-color: var(--mint-dim);
@@ -242,9 +270,9 @@
   }
   .custom-input{
     font-family:'JetBrains Mono', monospace;
-    font-size: 13px;
+    font-size: 16px;
     width: 128px;
-    padding: 9px 46px 9px 14px;
+    padding: 11px 46px 11px 14px;
     border-radius: 20px;
     border: 1px solid var(--panel-border);
     background: rgba(255,255,255,0.02);
@@ -252,6 +280,7 @@
     outline: none;
     transition: border-color .15s ease;
     -moz-appearance: textfield;
+    min-height: 48px;
   }
   .custom-input::-webkit-outer-spin-button,
   .custom-input::-webkit-inner-spin-button{
@@ -271,15 +300,18 @@
     font-family:'JetBrains Mono', monospace;
     font-size: 12.5px;
     font-weight: 600;
-    padding: 9px 18px;
+    padding: 11px 18px;
     border-radius: 20px;
     border: 1px solid var(--mint-dim);
     background: rgba(74,222,156,0.08);
     color: var(--mint);
     cursor: pointer;
     transition: all .15s ease;
+    min-height: 48px;
+    touch-action: manipulation;
   }
   .custom-set-btn:hover{ background: var(--mint); color: #06251a; }
+  .custom-set-btn:active{ transform: scale(0.95); }
   .custom-error{
     text-align: center;
     font-family:'JetBrains Mono', monospace;
@@ -290,11 +322,18 @@
   }
 
   footer{
-    margin-top: 22px;
+    margin-top: 18px;
     text-align:center;
     font-family:'JetBrains Mono', monospace;
     font-size: 11px;
     color: var(--text-faint);
+  }
+
+  /* ---- Small phone (≤360px) tweaks ---- */
+  @media (max-width: 360px) {
+    .controls{ gap: 6px; }
+    .btn{ padding: 12px 14px; font-size: 12px; }
+    .preset{ padding: 8px 10px; font-size: 11.5px; }
   }
 </style>
 </head>
@@ -634,7 +673,7 @@ async function toggleFloat(){
     .card{ width:100%; }
   `;
   pipWin.document.head.appendChild(styleTag);
-  pipWin.document.title = 'Web Timer';
+  pipWin.document.title = 'Focus Timer';
 
   // move the live card node into the pip window (keeps all bound listeners + refs working)
   pipWin.document.body.appendChild(timerCard);
@@ -680,6 +719,13 @@ async function load(){
 }
 
 load();
+
+/* ---------- PWA service worker registration ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 </script>
 </body>
 </html>

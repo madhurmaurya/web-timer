@@ -1,0 +1,31 @@
+{
+  "name": "Focus Timer",
+  "short_name": "Focus Timer",
+  "description": "A beautiful countdown timer for your focus sessions",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0f0d",
+  "theme_color": "#4ade9c",
+  "orientation": "portrait-primary",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
